@@ -28,3 +28,12 @@ export const sendResetPasswordEmail = async (email, token) => {
 
   await transporter.sendMail(message);
 };
+
+export const sendNotificationEmail = async (email, subject, message) => {
+  await transporter.sendMail({
+    from: process.env.EMAIL_USER,
+    to: email,
+    subject,
+    text: message
+  });
+};

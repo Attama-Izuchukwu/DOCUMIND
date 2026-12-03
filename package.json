@@ -1,7 +1,7 @@
 {
-  "name": "apithree",
+  "name": "DOCUMIND",
   "version": "1.0.0",
-  "description": "Authentication API with RBAC",
+  "description": "An AI-powered document intelligence system for PDF text extraction, summarization, question answering, and intelligent document analysis using Groq AI",
   "type": "module",
   "main": "src/app.js",
   "scripts": {
@@ -16,9 +16,10 @@
     "nodejs",
     "express"
   ],
-  "author": "",
+  "author": "SETH MARTINS",
   "license": "ISC",
   "dependencies": {
+    "axios": "^1.21.1",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
@@ -28,7 +29,8 @@
     "multer": "^1.4.5-lts.1",
     "mysql2": "^3.6.1",
     "nodemailer": "^6.9.5",
-    "sequelize": "^6.33.0",
+    "pdf-parse": "^1.1.1",
+    "sequelize": "^6.37.8",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1"
   },

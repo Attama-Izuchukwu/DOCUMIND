@@ -1,38 +1,43 @@
+
 import multer from 'multer';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import path from 'node:path';
+import fs from 'node:fs';
+import { randomUUID } from 'node:crypto';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const uploadDir = path.resolve(
+  process.cwd(),
+  process.env.UPLOAD_PATH || 'uploads'
+);
 
-// Configure multer for file uploads
+fs.mkdirSync(uploadDir, { recursive: true });
+
 const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, path.join(__dirname, '../../uploads'));
+  destination: (req, file, cb) => {
+    cb(null, uploadDir);
   },
-  filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+
+  filename: (req, file, cb) => {
+    const uniqueName = `${randomUUID()}.pdf`;
+    cb(null, uniqueName);
   }
 });
 
-// File filter
-const fileFilter = (req, file, callback) => {
-  // Accept images only
-  if (!file.originalname.match(/\.(jpg|JPG|jpeg|JPEG|png|PNG|gif|GIF)$/)) {
-    req.fileValidationError = 'Only image files are allowed!';
-    return callback(new Error('Only image files are allowed!'), false);
+const fileFilter = (req, file, cb) => {
+  const extension = path.extname(file.originalname).toLowerCase();
+
+  if (file.mimetype === 'application/pdf' && extension === '.pdf') {
+    return cb(null, true);
   }
-  callback(null, true);
+
+  cb(new Error('Only PDF files are allowed.'));
 };
 
-// Create multer upload instance
 const upload = multer({
-  storage: storage,
+  storage,
+  fileFilter,
   limits: {
-    fileSize: process.env.MAX_FILE_SIZE || 5 * 1024 * 1024 // 5MB
-  },
-  fileFilter: fileFilter
+    fileSize: Number(process.env.MAX_FILE_SIZE) || 5 * 1024 * 1024
+  }
 });
 
 export default upload;

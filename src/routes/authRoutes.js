@@ -1,5 +1,6 @@
 import express from 'express';
 import { body } from 'express-validator';
+
 import {
   register,
   login,
@@ -7,6 +8,7 @@ import {
   resetPassword,
   changePassword
 } from '../controllers/authController.js';
+
 import { protect, authorize } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
@@ -17,22 +19,22 @@ const registerValidation = [
     .trim()
     .isLength({ min: 3, max: 30 })
     .withMessage('Username must be between 3 and 30 characters'),
+
   body('email')
     .isEmail()
     .withMessage('Please provide a valid email'),
+
   body('password')
     .isLength({ min: 6 })
     .withMessage('Password must be at least 6 characters long'),
-  body('role')
-    .optional()
-    .isIn(['user', 'admin', 'moderator'])
-    .withMessage('Invalid role specified')
+
 ];
 
 const loginValidation = [
   body('email')
     .isEmail()
     .withMessage('Please provide a valid email'),
+
   body('password')
     .notEmpty()
     .withMessage('Password is required')
@@ -48,10 +50,18 @@ const changePasswordValidation = [
   body('newPassword')
     .isLength({ min: 6 })
     .withMessage('Password must be at least 6 characters long'),
+
   body('currentPassword')
     .notEmpty()
-    .withMessage('Please enter your current password'),
+    .withMessage('Please enter your current password')
 ];
+
+/**
+ * @swagger
+ * tags:
+ *   name: Authentication
+ *   description: User registration and authentication
+ */
 
 /**
  * @swagger
@@ -59,6 +69,7 @@ const changePasswordValidation = [
  *   post:
  *     summary: Register a new user
  *     tags: [Authentication]
+ *     security: []
  *     requestBody:
  *       required: true
  *       content:
@@ -80,10 +91,7 @@ const changePasswordValidation = [
  *               password:
  *                 type: string
  *                 minLength: 6
- *               role:
- *                 type: string
- *                 enum: [user, admin, moderator]
- *                 default: user
+ *            
  *     responses:
  *       201:
  *         description: User registered successfully
@@ -98,6 +106,7 @@ router.post('/register', registerValidation, register);
  *   post:
  *     summary: Login user
  *     tags: [Authentication]
+ *     security: []
  *     requestBody:
  *       required: true
  *       content:
@@ -127,6 +136,7 @@ router.post('/login', loginValidation, login);
  *   post:
  *     summary: Request password reset
  *     tags: [Authentication]
+ *     security: []
  *     requestBody:
  *       required: true
  *       content:
@@ -149,16 +159,11 @@ router.post('/forgot-password', forgotPassword);
 
 /**
  * @swagger
- * /auth/reset-password/{token}:
- *   post:
- *     summary: Reset password
+ * /auth/reset-password:
+ *   put:
+ *     summary: Reset password using a reset token
  *     tags: [Authentication]
- *     parameters:
- *       - in: path
- *         name: token
- *         required: true
- *         schema:
- *           type: string
+ *     security: []
  *     requestBody:
  *       required: true
  *       content:
@@ -166,64 +171,26 @@ router.post('/forgot-password', forgotPassword);
  *           schema:
  *             type: object
  *             required:
+ *               - token
  *               - password
  *             properties:
+ *               token:
+ *                 type: string
  *               password:
  *                 type: string
  *                 minLength: 6
  *     responses:
  *       200:
- *         description: Password reset successful
+ *         description: Password reset successfully
  *       400:
  *         description: Invalid or expired token
  */
-router.post('/reset-password/:token', passwordValidation, resetPassword);
+router.put('/reset-password', passwordValidation, resetPassword);
 
-/**
- * @swagger
- * /auth/change-password:
- *   post:
- *     summary: Change password (authenticated)
- *     tags: [Authentication]
- *     security:
- *       - bearerAuth: []
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - currentPassword
- *               - newPassword
- *             properties:
- *               currentPassword:
- *                 type: string
- *               newPassword:
- *                 type: string
- *                 minLength: 6
- *     responses:
- *       200:
- *         description: Password changed successfully
- *       401:
- *         description: Current password is incorrect
- */
+// Extra route retained from the starter project
 router.post('/change-password', protect, changePasswordValidation, changePassword);
 
-/**
- * @swagger
- * /auth/test-auth:
- *   get:
- *     summary: Test protected route
- *     tags: [Authentication]
- *     security:
- *       - bearerAuth: []
- *     responses:
- *       200:
- *         description: Successfully authenticated
- *       401:
- *         description: Not authorized
- */
+// Extra starter testing routes retained but not included in DOCUMIND Swagger
 router.get('/test-auth', protect, (req, res) => {
   res.json({
     status: 'success',
@@ -232,20 +199,6 @@ router.get('/test-auth', protect, (req, res) => {
   });
 });
 
-/**
- * @swagger
- * /auth/admin-only:
- *   get:
- *     summary: Admin only route
- *     tags: [Authentication]
- *     security:
- *       - bearerAuth: []
- *     responses:
- *       200:
- *         description: Admin access granted
- *       403:
- *         description: Not authorized (non-admin user)
- */
 router.get('/admin-only', protect, authorize('admin'), (req, res) => {
   res.json({
     status: 'success',

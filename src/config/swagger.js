@@ -6,35 +6,39 @@ dotenv.config();
 const options = {
   definition: {
     openapi: '3.0.0',
+
     info: {
-      title: 'Authentication API',
+      title: 'DOCUMIND API',
       version: '1.0.0',
-      description: 'A REST API with JWT Authentication and RBAC',
-      contact: {
-        name: 'API Support',
-        url: 'http://localhost:'+process.env.PORT+'/api-docs',
-      },
+      description:
+        'AI Document Intelligence System API. Supports authentication, PDF document management, AI-powered document analysis, chat history, email notifications and administration.'
     },
+
     servers: [
       {
-        url: 'http://localhost:'+process.env.PORT+'/api',
-        description: 'Development server',
-      },
+        url: `http://localhost:${process.env.PORT || 3000}/api`,
+        description: 'Development server'
+      }
     ],
+
     components: {
       securitySchemes: {
         bearerAuth: {
           type: 'http',
           scheme: 'bearer',
-          bearerFormat: 'JWT',
-        },
-      },
+          bearerFormat: 'JWT'
+        }
+      }
     },
-    security: [{
-      bearerAuth: [],
-    }],
+
+    security: [
+      {
+        bearerAuth: []
+      }
+    ]
   },
-  apis: ['./src/routes/*.js'], // Path to the API routes
+
+  apis: ['./src/routes/*.js']
 };
 
 export const specs = swaggerJsdoc(options);

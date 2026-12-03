@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import { Op } from 'sequelize';
 import crypto from 'crypto';
 import User from '../models/User.js';
 import { sendResetPasswordEmail } from '../services/emailService.js';
@@ -8,17 +9,16 @@ const generateToken = (id) => {
     expiresIn: process.env.JWT_EXPIRATION
   });
 };
-
 export const register = async (req, res, next) => {
   try {
-    const { username, email, password, role } = req.body;
+    const { username, email, password } = req.body;
 
-    // Create user
+    // Always create a normal user account
     const user = await User.create({
       username,
       email,
       password,
-      role: role || 'user' // Default to 'user' if no role specified
+      role: 'user'
     });
 
     // Generate token
@@ -121,17 +121,25 @@ export const forgotPassword = async (req, res, next) => {
   }
 };
 
+
 export const resetPassword = async (req, res, next) => {
   try {
-    const { token } = req.params;
-    const { password } = req.body;
+    const { token, password } = req.body;
 
-    // Hash token
+    if (!token || !password) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Please provide reset token and new password.'
+      });
+    }
+
+    // Hash the reset token
     const resetPasswordToken = crypto
       .createHash('sha256')
       .update(token)
       .digest('hex');
 
+    // Find user with a valid, unexpired token
     const user = await User.findOne({
       where: {
         resetPasswordToken,
@@ -142,30 +150,30 @@ export const resetPassword = async (req, res, next) => {
     if (!user) {
       return res.status(400).json({
         status: 'error',
-        message: 'Token is invalid or has expired'
+        message: 'Token is invalid or has expired.'
       });
     }
 
-    // Update password
+    // Update password and clear reset token
     user.password = password;
     user.resetPasswordToken = null;
     user.resetPasswordExpires = null;
+
     await user.save();
 
-    // Generate new token
     const newToken = generateToken(user.id);
 
-    res.json({
+    return res.status(200).json({
       status: 'success',
-      data: {
-        user,
-        token: newToken
-      }
+      message: 'Password reset successfully.',
+      data: { token: newToken }
     });
+
   } catch (error) {
     next(error);
   }
 };
+ 
 
 export const changePassword = async (req, res, next) => {
   try {
